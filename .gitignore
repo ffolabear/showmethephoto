@@ -36,6 +36,11 @@ out/
 ### VS Code ###
 .vscode/
 
-# 사진 업로드 디렉토리
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local storage
 /uploads/
 /test-images/

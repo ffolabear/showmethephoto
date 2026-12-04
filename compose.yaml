@@ -1,13 +1,14 @@
 services:
   postgres:
-    image: 'postgres:latest'
+    image: postgres:latest
     environment:
-      - 'POSTGRES_DB=photo'
-      - 'POSTGRES_PASSWORD=ffdev'
-      - 'POSTGRES_USER=ffdev'
+      POSTGRES_DB: photo
+      POSTGRES_USER: ${PG_USER:?PG_USER is required}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?PG_PASSWORD is required}
     ports:
-      - '5434:5432'
+      - "127.0.0.1:5434:5432"
+
   redis:
-    image: 'redis:latest'
+    image: redis:latest
     ports:
-      - '6379:6379'
+      - "127.0.0.1:6379:6379"

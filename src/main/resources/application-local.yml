@@ -1,6 +1,9 @@
 spring:
+  config:
+    import: "file:./.env[.properties]"
+
   datasource:
-    url: ${PG_URL}
+    url: jdbc:postgresql://localhost:5434/photo
     username: ${PG_USER}
     password: ${PG_PASSWORD}
 
