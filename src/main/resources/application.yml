@@ -23,4 +23,4 @@ app:
     secret: ${JWT_SECRET}
     access-token-ttl-seconds: 3600
   storage:
-    photo-dir: ${PHOTO_STORAGE_DIR:./uploads/photos}
+    photo-dir: ./uploads/photos
