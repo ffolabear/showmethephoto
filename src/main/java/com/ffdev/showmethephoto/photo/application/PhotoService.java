@@ -1,12 +1,18 @@
 package com.ffdev.showmethephoto.photo.application;
 
+import com.ffdev.showmethephoto.photo.api.PhotoPageResponse;
 import com.ffdev.showmethephoto.photo.api.PhotoResponse;
 import com.ffdev.showmethephoto.photo.domain.Photo;
 import com.ffdev.showmethephoto.photo.repository.PhotoRepository;
 import com.ffdev.showmethephoto.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -23,6 +29,7 @@ import java.util.UUID;
 public class PhotoService {
 
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
+    private static final int MAX_PAGE_SIZE = 100;
     private static final Map<String, String> EXTENSIONS = Map.of(
             "image/jpeg", ".jpg",
             "image/png", ".png"
@@ -36,6 +43,39 @@ public class PhotoService {
         this.photoRepository = photoRepository;
         this.userRepository = userRepository;
         this.photoDirectory = Paths.get(photoDirectory).toAbsolutePath().normalize();
+    }
+
+    @Transactional(readOnly = true)
+    public PhotoPageResponse findAll(UUID userId, int page, int size) {
+
+        // 1. 페이지 번호와 크기 검증
+        if (page < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "페이지 번호는 0 이상이어야 합니다"
+            );
+        }
+
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "페이지 크기는 1 이상 100 이하여야 합니다."
+            );
+        }
+
+        // 2. PageRequest 생성
+        Pageable pageable = PageRequest.of(
+                page, size, Sort.by(Sort.Direction.DESC, "createdAd", "id")
+        );
+
+        // 3. Repository를 통해 사진 조회
+        Page<Photo> photoPage = photoRepository.findAllByUserId(userId, pageable);
+
+        // 4. Photo Entity를 PhotoResponse로 변환
+        Page<PhotoResponse> responsePage = photoPage.map(PhotoResponse::from);
+
+        // 5. PhotoPageResponse 반환
+        return PhotoPageResponse.from(responsePage);
     }
 
     public PhotoResponse upload(UUID userId, MultipartFile file) throws IOException {
