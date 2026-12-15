@@ -20,7 +20,7 @@ public class AuthController {
         return authService.signup(request);
     }
 
-    @PostMapping("login")
+    @PostMapping("/login")
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
         TokenResponse tokenResponse = authService.login(request);
         return ResponseEntity.ok(tokenResponse);

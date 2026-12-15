@@ -65,7 +65,7 @@ public class PhotoService {
 
         // 2. PageRequest 생성
         Pageable pageable = PageRequest.of(
-                page, size, Sort.by(Sort.Direction.DESC, "createdAd", "id")
+                page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")
         );
 
         // 3. Repository를 통해 사진 조회
@@ -76,6 +76,19 @@ public class PhotoService {
 
         // 5. PhotoPageResponse 반환
         return PhotoPageResponse.from(responsePage);
+    }
+
+    @Transactional(readOnly = true)
+    public PhotoResponse findById(UUID userId, UUID photoId) {
+
+        Photo photo = photoRepository
+                .findByIdAndUserId(photoId, userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "사진을 찾을 수 없습니다."
+                ));
+
+        return PhotoResponse.from(photo);
     }
 
     public PhotoResponse upload(UUID userId, MultipartFile file) throws IOException {

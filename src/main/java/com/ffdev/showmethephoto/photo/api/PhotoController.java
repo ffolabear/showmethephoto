@@ -32,4 +32,15 @@ public class PhotoController {
         // TODO 2. Service 호출 결과를 바로 반환
         return photoService.upload(userId, file);
     }
+
+    @GetMapping
+    public PhotoPageResponse findAll(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        return photoService.findAll(userId, page, size);
+    }
+
 }
