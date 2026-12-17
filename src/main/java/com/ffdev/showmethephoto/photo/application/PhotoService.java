@@ -4,8 +4,11 @@ import com.ffdev.showmethephoto.photo.api.PhotoPageResponse;
 import com.ffdev.showmethephoto.photo.api.PhotoResponse;
 import com.ffdev.showmethephoto.photo.domain.Photo;
 import com.ffdev.showmethephoto.photo.repository.PhotoRepository;
+import com.ffdev.showmethephoto.user.domain.User;
 import com.ffdev.showmethephoto.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -19,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -136,6 +140,53 @@ public class PhotoService {
             throw e;
         }
     }
+
+    @Transactional(readOnly = true)
+    public Resource getPhotoFile(UUID userId, UUID photoId) {
+
+        // 1. 사진 조회 및 소유권 검증
+        Photo photo = photoRepository
+                .findByIdAndUserId(photoId, userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "사진을 찾을 수 없습니다."
+                ));
+
+        // 2. storageKey를 이용하여 파일 경로 생성
+        Path target = photoDirectory.resolve(photo.getStorageKey()).normalize();
+
+        // 3. 파일 경로의 안전성 검증
+        if (!target.startsWith(photoDirectory)) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "잘못된 파일 경로입니다."
+            );
+        }
+
+        // 4. Resource 객체 생성
+        try {
+            Resource resource = new UrlResource(target.toUri());
+
+            // 5. 파일 존재 여부 및 읽기 가능 여부 검증
+            if (!Files.isRegularFile(target)
+                    || !resource.exists()
+                    || !resource.isReadable()
+            ) {
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "사진 파일을 찾을 수 없습니다"
+                );
+            }
+            // 6. Resource 반환
+            return resource;
+        } catch (MalformedURLException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "파일 경로 처리에 실패했습니다."
+            );
+        }
+    }
+
 
     private void deleteFileIfExists(Path path) {
         try {

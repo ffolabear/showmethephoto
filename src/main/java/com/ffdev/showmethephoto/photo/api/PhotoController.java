@@ -3,8 +3,10 @@ package com.ffdev.showmethephoto.photo.api;
 
 import com.ffdev.showmethephoto.photo.application.PhotoService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -41,6 +43,15 @@ public class PhotoController {
     ) {
         UUID userId = UUID.fromString(jwt.getSubject());
         return photoService.findAll(userId, page, size);
+    }
+
+    @GetMapping("/{id}")
+    public PhotoResponse findById(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable("id") UUID id
+    ) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        return photoService.findById(userId, id);
     }
 
 }
